@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2563eb">
+<title>Portal Notas y Pendientes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f9; --surface:#fff; --surface-2:#f7f9fc; --border:#e2e7ef; --text:#0f172a; --muted:#64748b;
+  --primary:#2563eb; --primary-soft:#e3ebff; --ok:#16a34a; --ok-soft:#dcfce7; --warn:#d97706; --warn-soft:#fef3c7;
+  --danger:#dc2626; --danger-soft:#fee2e2; --info:#7c3aed; --info-soft:#ede9fe;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06); --radius:14px;
+}
+:root[data-theme="dark"]{
+  --bg:#0b1120; --surface:#111a2e; --surface-2:#0e1628; --border:#1f2a44; --text:#e6eaf2; --muted:#94a3b8;
+  --primary:#60a5fa; --primary-soft:#1c2b4d; --ok:#4ade80; --ok-soft:#133020; --warn:#fbbf24; --warn-soft:#382a0a;
+  --danger:#f87171; --danger-soft:#3a1515; --info:#a78bfa; --info-soft:#282046; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+
+/* ---------- Login ---------- */
+#login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(135deg,var(--primary-soft),var(--bg))}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:32px 28px;width:100%;max-width:380px}
+.login-card .logo{width:52px;height:52px;border-radius:14px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:26px;margin:0 auto 14px}
+.login-card h1{text-align:center;font-size:20px;margin:0 0 4px}
+.login-card p{text-align:center;margin:0 0 22px}
+.login-card form{display:grid;gap:14px}
+.err{background:var(--danger-soft);color:var(--danger);padding:9px 12px;border-radius:10px;font-size:13px}
+
+/* ---------- Layout ---------- */
+header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+.bar{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;margin-right:auto}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center}
+.tabs{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:4px}
+.tab{border:0;background:transparent;padding:9px 16px;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:600}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.icon-btn{border:1px solid var(--border);background:var(--surface);min-width:40px;height:40px;border-radius:11px;cursor:pointer;display:inline-grid;place-items:center;font-size:17px;padding:0 10px}
+.icon-btn:hover{background:var(--surface-2)}
+.user-menu{position:relative}
+.menu{position:absolute;right:0;top:46px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);min-width:210px;padding:6px;z-index:30}
+.menu .who{padding:8px 10px;border-bottom:1px solid var(--border);margin-bottom:4px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px;border-radius:8px;cursor:pointer}
+.menu button:hover{background:var(--surface-2)}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 80px}
+h2{font-size:21px;margin:0}
+.page-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.spacer{flex:1}
+
+/* ---------- Controles ---------- */
+.btn{border:1px solid var(--border);background:var(--surface);padding:10px 16px;border-radius:11px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px}
+.btn:hover{background:var(--surface-2)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.danger{color:var(--danger);border-color:var(--danger-soft);background:var(--surface)}
+.btn.danger-fill{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.small{padding:6px 12px;min-height:34px;font-size:13px}
+.btn.block{width:100%}
+input[type=text],input[type=search],input[type=date],input[type=time],input[type=password],select,textarea{
+  border:1px solid var(--border);background:var(--surface);border-radius:11px;padding:10px 12px;width:100%;outline:none;min-height:44px}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+textarea{resize:vertical;min-height:90px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--muted);min-height:38px}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.seg.estado button.on[data-v="Pendiente"]{background:var(--surface);color:var(--text)}
+.seg.estado button.on[data-v="En proceso"]{background:var(--primary);color:#fff}
+.seg.estado button.on[data-v="Finalizado"]{background:var(--ok);color:#fff}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days button{width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:700;color:var(--muted)}
+.days button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters input,.filters select{width:auto;min-width:160px}
+.filters input[type=checkbox]{min-width:0}
+.check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--primary)}
+
+/* ---------- Pendientes ---------- */
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);cursor:pointer}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:26px;font-weight:700}
+.group{margin-bottom:18px}
+.group-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px 2px;display:flex;align-items:center;gap:8px}
+.group-title .n{background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:0 8px;font-size:12px}
+.task{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow);cursor:pointer}
+.task:hover{border-color:var(--primary)}
+.task.late{border-left:4px solid var(--danger)}
+.task.done .t-title{text-decoration:line-through;color:var(--muted)}
+.circle{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--border);background:var(--surface);cursor:pointer;display:grid;place-items:center;font-size:15px;color:transparent;margin-top:1px}
+.circle:hover{border-color:var(--ok);color:var(--ok)}
+.circle.proc{border-color:var(--primary);background:var(--primary-soft)}
+.circle.fin{background:var(--ok);border-color:var(--ok);color:#fff}
+.t-body{flex:1;min-width:0}
+.t-title{font-weight:600;word-break:break-word}
+.t-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted);margin-top:4px}
+.t-subs{margin-top:8px;border-top:1px dashed var(--border);padding-top:6px;display:grid;gap:4px}
+.t-sub{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.t-sub .circle{width:22px;height:22px;font-size:11px;border-width:2px}
+.t-sub.done span{text-decoration:line-through;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.b-diaria{background:var(--info-soft);color:var(--info)}
+.b-unica{background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+.b-proc{background:var(--primary-soft);color:var(--primary)}
+.b-pend{background:var(--warn-soft);color:var(--warn)}
+.b-fin{background:var(--ok-soft);color:var(--ok)}
+.late-txt{color:var(--danger);font-weight:600}
+.today-txt{color:var(--warn);font-weight:600}
+.progress{height:6px;width:70px;background:var(--surface-2);border:1px solid var(--border);border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle}
+.progress span{display:block;height:100%;background:var(--ok)}
+.empty{color:var(--muted);text-align:center;padding:26px 10px}
+
+/* ---------- Modal / hoja ---------- */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;justify-content:center;align-items:flex-start;z-index:50;padding:24px 16px;overflow:auto}
+.modal{background:var(--surface);border-radius:18px;width:100%;max-width:640px;box-shadow:0 20px 60px rgba(0,0,0,.3);margin:auto 0}
+.modal-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.modal-head h3{margin:0;font-size:17px;flex:1;min-width:0}
+.modal-head .crumb{font-size:12px;color:var(--muted);font-weight:500}
+.modal-body{padding:16px 18px;display:grid;gap:14px}
+.modal-foot{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--border);flex-wrap:wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px}
+.actions .lbl{width:100%;font-size:12.5px;font-weight:600;color:var(--muted)}
+.hint{font-size:12.5px;color:var(--muted)}
+.subs-box{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.subs-box .sh{display:flex;align-items:center;padding:10px 12px;background:var(--surface-2);font-weight:600;font-size:14px}
+.sub-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--border);cursor:pointer}
+.sub-row:hover{background:var(--surface-2)}
+.sub-row .circle{width:26px;height:26px;font-size:12px}
+.sub-row.done .sr-t{text-decoration:line-through;color:var(--muted)}
+.sr-t{font-weight:500}
+.sr-m{font-size:12.5px;color:var(--muted)}
+
+/* ---------- Agenda ---------- */
+.agenda{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-head .month{font-weight:700;font-size:17px;margin-right:auto;text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);padding:4px 0}
+.day{aspect-ratio:1/0.85;border:1px solid var(--border);border-radius:11px;padding:6px;background:var(--surface);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:52px}
+.day:hover{border-color:var(--primary)}
+.day.other{opacity:.4}
+.day.sel{outline:2px solid var(--primary);outline-offset:-1px}
+.day .num{font-size:13px;font-weight:700;width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+.day.today .num{background:var(--primary);color:#fff}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--info)}
+.note-item{border:1px solid var(--border);border-left:4px solid var(--info);border-radius:12px;padding:11px 13px;margin-bottom:8px;cursor:pointer;background:var(--surface)}
+.note-item:hover{box-shadow:var(--shadow)}
+.note-item .nt{font-weight:600;display:flex;gap:8px;align-items:center}
+.note-item .nc{font-size:13.5px;color:var(--muted);margin-top:3px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Editor de nota a pantalla completa */
+#noteEditor{position:fixed;inset:0;background:var(--bg);z-index:55;display:flex;flex-direction:column}
+.ne-head{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.ne-head input[type=date]{width:auto}
+.ne-head .t{flex:1;min-width:160px}
+.ne-body{flex:1;overflow:auto;padding:14px;max-width:1100px;width:100%;margin:0 auto;display:grid;gap:12px;align-content:start}
+.ne-body textarea{min-height:120px;font-size:16px}
+.toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px;position:sticky;top:0;z-index:2}
+.toolbar .sep{width:1px;height:28px;background:var(--border);margin:0 4px}
+.tool{border:1px solid var(--border);background:var(--surface);height:40px;min-width:40px;border-radius:10px;cursor:pointer;font-size:16px;display:inline-grid;place-items:center;padding:0 8px}
+.tool.on{border-color:var(--primary);background:var(--primary-soft)}
+.swatch{width:32px;height:32px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--border);cursor:pointer}
+.swatch.on{box-shadow:0 0 0 2px var(--primary)}
+.sz{border:1px solid var(--border);background:var(--surface);width:40px;height:40px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
+.sz.on{border-color:var(--primary);background:var(--primary-soft)}
+.sz i{display:block;border-radius:50%;background:var(--text)}
+.paper{position:relative;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff;
+  background-image:repeating-linear-gradient(#fff 0 31px,#e6ecf5 31px 32px)}
+#pad{display:block;width:100%;touch-action:none;cursor:crosshair}
+#pad.pen-only{touch-action:pan-y}
+
+/* ---------- Usuarios ---------- */
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);font-size:14px}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+
+/* ---------- Toast / loader ---------- */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;z-index:80;max-width:calc(100% - 32px);box-shadow:var(--shadow)}
+#toast.err{background:var(--danger)}
+#loader{position:fixed;top:0;left:0;height:3px;background:var(--primary);z-index:90;width:0;transition:width .4s}
+#loader.on{width:75%}
+
+@media (max-width:900px){ .agenda{grid-template-columns:1fr} }
+@media (max-width:600px){
+  .bar{gap:8px}
+  .tabs{order:3;width:100%}
+  .tab{flex:1;padding:9px 6px}
+  .row2{grid-template-columns:1fr}
+  .filters input,.filters select{min-width:0;flex:1 1 140px}
+  .overlay{padding:0}
+  .modal{border-radius:0;min-height:100%}
+  .day{aspect-ratio:auto;min-height:46px;padding:4px}
+}
+</style>
+</head>
+<body>
+<div id="loader"></div>
+
+<!-- ======================= LOGIN ======================= -->
+<section id="login" class="hidden">
+  <div class="login-card">
+    <div class="logo">✓</div>
+    <h1>Notas y Pendientes</h1>
+    <p class="muted">Ingresa con tu usuario</p>
+    <form id="loginForm" autocomplete="on">
+      <div class="field"><label>Usuario</label><input type="text" name="usuario" autocomplete="username" autocapitalize="none" required></div>
+      <div class="field"><label>Contraseña</label><input type="password" name="password" autocomplete="current-password" required></div>
+      <div class="err hidden" id="loginErr"></div>
+      <button class="btn primary block" type="submit" id="loginBtn">Ingresar</button>
+    </form>
+  </div>
+</section>
+
+<!-- ======================= APP ======================= -->
+<div id="app" class="hidden">
+  <header>
+    <div class="bar">
+      <div class="brand"><div class="logo">✓</div><span>Notas y Pendientes</span></div>
+      <nav class="tabs" id="tabs">
+        <button class="tab" data-view="pendientes">Pendientes</button>
+        <button class="tab" data-view="agenda">Agenda</button>
+        <button class="tab hidden" data-view="usuarios" id="tabUsuarios">Usuarios</button>
+      </nav>
+      <button class="icon-btn" id="btnRefresh" title="Actualizar">⟳</button>
+      <button class="icon-btn" id="btnTheme" title="Tema claro/oscuro">☾</button>
+      <div class="user-menu">
+        <button class="icon-btn" id="btnUser" title="Mi cuenta">👤</button>
+        <div class="menu hidden" id="userMenu">
+          <div class="who"><b id="whoName"></b><div class="muted" style="font-size:12.5px" id="whoUser"></div></div>
+          <button id="btnPwd">Cambiar contraseña</button>
+          <button id="btnLogout">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ PENDIENTES ============ -->
+    <section id="view-pendientes">
+      <div class="page-head">
+        <h2>Pendientes</h2>
+        <div class="spacer"></div>
+        <button class="btn primary" onclick="openTask({nuevo:true})">+ Nuevo pendiente</button>
+      </div>
+      <div class="chips" id="kpis"></div>
+      <div class="filters" style="margin-bottom:16px">
+        <input type="search" id="fSearch" placeholder="Buscar actividad…">
+        <select id="fResp"></select>
+        <select id="fFrec"><option value="">Todas las frecuencias</option><option>Única</option><option>Diaria</option></select>
+        <label class="check"><input type="checkbox" id="fFin"> Ver finalizados</label>
+      </div>
+      <div id="taskList"></div>
+    </section>
+
+    <!-- ============ AGENDA ============ -->
+    <section id="view-agenda" class="hidden">
+      <div class="page-head">
+        <h2>Agenda</h2>
+        <div class="spacer"></div>
+        <input type="search" id="nSearch" placeholder="Buscar en notas…" style="width:auto;min-width:200px">
+        <button class="btn primary" onclick="openNote(null, state.selDate)">+ Nota</button>
+      </div>
+      <div class="agenda">
+        <div class="panel">
+          <div class="cal-head">
+            <div class="month" id="calMonth"></div>
+            <button class="btn small" id="calPrev">‹</button>
+            <button class="btn small" id="calToday">Hoy</button>
+            <button class="btn small" id="calNext">›</button>
+          </div>
+          <div class="cal" id="cal"></div>
+        </div>
+        <div class="panel">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <h3 id="dayTitle" style="margin:0;font-size:16px;flex:1"></h3>
+            <button class="btn small primary" onclick="openNote(null, state.selDate)">+ Nota</button>
+          </div>
+          <div id="dayNotes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ USUARIOS (admin) ============ -->
+    <section id="view-usuarios" class="hidden">
+      <div class="page-head"><h2>Usuarios</h2><div class="spacer"></div><button class="btn primary" onclick="openUser()">+ Nuevo usuario</button></div>
+      <div class="panel" style="overflow-x:auto"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Activo</th><th></th></tr></thead><tbody id="userRows"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<!-- ======================= MODAL PENDIENTE ======================= -->
+<div class="overlay hidden" id="taskModal">
+  <div class="modal" id="taskModalBox"></div>
+</div>
+
+<!-- ======================= EDITOR DE NOTA ======================= -->
+<div id="noteEditor" class="hidden">
+  <div class="ne-head">
+    <button class="icon-btn" id="neBack" title="Volver">←</button>
+    <input type="date" id="neFecha">
+    <input type="text" id="neTitulo" class="t" placeholder="Título (opcional)">
+    <button class="btn danger hidden" id="neDelete">Eliminar</button>
+    <button class="btn primary" id="neSave">Guardar</button>
+  </div>
+  <div class="ne-body">
+    <textarea id="neTexto" placeholder="Escribe libremente…"></textarea>
+    <div class="toolbar" id="padTools">
+      <button class="tool on" data-tool="pen" title="Lápiz">✏️</button>
+      <button class="tool" data-tool="marker" title="Resaltador">🖍️</button>
+      <button class="tool" data-tool="eraser" title="Borrador">🧽</button>
+      <span class="sep"></span>
+      <span id="swatches" style="display:flex;gap:6px"></span>
+      <span class="sep"></span>
+      <button class="sz" data-size="2" title="Fino"><i style="width:4px;height:4px"></i></button>
+      <button class="sz on" data-size="4" title="Medio"><i style="width:8px;height:8px"></i></button>
+      <button class="sz" data-size="8" title="Grueso"><i style="width:13px;height:13px"></i></button>
+      <span class="sep"></span>
+      <button class="tool" id="padUndo" title="Deshacer">↶</button>
+      <button class="tool" id="padClear" title="Borrar todo">🗑</button>
+      <button class="tool" id="padMore" title="Más espacio">＋ hoja</button>
+      <label class="check" style="margin-left:auto" title="Con lápiz digital: el dedo desplaza la página y solo el lápiz escribe">
+        <input type="checkbox" id="padPenOnly"> Solo lápiz
+      </label>
+    </div>
+    <div class="paper"><canvas id="pad"></canvas></div>
+    <div class="hint">Escribe o dibuja con el dedo o con el lápiz de tu tablet. Activa “Solo lápiz” si usas un lápiz digital para apoyar la mano sin rayar.</div>
+  </div>
+</div>
+
+<!-- ======================= MODAL GENÉRICO ======================= -->
+<div class="overlay hidden" id="smallModal"><div class="modal" style="max-width:460px" id="smallModalBox"></div></div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN
+   ===================================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycby_hb6Za2n0PqbnpShdd0QWVxHmL_x_1EsnGr_aZdwjJcjLCjS1Yhai1HcjDgu4Du4d/exec';
+
+const ESTADOS = ['Pendiente', 'En proceso', 'Finalizado'];
+const DIAS = [[1,'L','Lunes'],[2,'M','Martes'],[3,'X','Miércoles'],[4,'J','Jueves'],[5,'V','Viernes'],[6,'S','Sábado'],[7,'D','Domingo']];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const INK = ['#111827','#2563eb','#dc2626','#16a34a','#d97706','#7c3aed'];
+
+const state = {
+  token: null, user: null, usuarios: [], pendientes: [], notas: [],
+  view: 'pendientes', stack: [], selDate: todayStr(),
+  calY: new Date().getFullYear(), calM: new Date().getMonth(), kpi: ''
+};
+
+/* ---------------- utilidades ---------------- */
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} }
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function dateStr(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function todayStr(){ return dateStr(new Date()); }
+function nowHM(){ const d = new Date(); return pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function parseD(s){ const [y,m,d] = String(s).slice(0,10).split('-').map(Number); return new Date(y,m-1,d); }
+function diffDays(s){ return Math.round((parseD(s) - parseD(todayStr()))/86400000); }
+function fmtShort(s){ if(!s) return ''; const d = parseD(s); return d.getDate()+' '+MESES[d.getMonth()].slice(0,3); }
+function fmtLong(s){ const d = parseD(s); return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]; }
+function diasTxt(d){ const s = String(d||'').split(',').filter(Boolean).map(Number); if(!s.length || s.length===7) return 'Todos los días'; if(s.join()==='1,2,3,4,5') return 'L a V'; if(s.join()==='1,2,3,4,5,6') return 'L a S'; return DIAS.filter(x => s.includes(x[0])).map(x => x[1]).join(' '); }
+function nombre(u){ const x = state.usuarios.find(y => y.usuario === u); return x ? x.nombre : u; }
+function loading(on){ $('loader').classList.toggle('on', on); }
+let tt; function toast(m, err){ const t = $('toast'); t.textContent = m; t.className = err ? 'err' : ''; clearTimeout(tt); tt = setTimeout(() => t.classList.add('hidden'), 3500); }
+
+/* ---------------- API ---------------- */
+let busy = 0;
+async function api(action, payload){
+  busy++; loading(true);
+  try{
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(Object.assign({ action, token: state.token }, payload || {})) });
+    const out = await res.json();
+    if(!out.ok){
+      if(out.auth === false && action !== 'login'){ doLogout(true); }
+      throw new Error(out.error || 'Error del servidor');
+    }
+    return out.data;
+  }catch(e){
+    if(e instanceof TypeError) throw new Error('Sin conexión con el servidor');
+    throw e;
+  }finally{ busy--; if(!busy) loading(false); }
+}
+
+/* ---------------- Sesión ---------------- */
+$('loginForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target; $('loginErr').classList.add('hidden'); $('loginBtn').disabled = true;
+  try{
+    const r = await api('login', { usuario: f.usuario.value, password: f.password.value });
+    state.token = r.token; lsSet('pnp_token', r.token); f.password.value = '';
+    await boot();
+  }catch(e){ $('loginErr').textContent = e.message; $('loginErr').classList.remove('hidden'); }
+  finally{ $('loginBtn').disabled = false; }
+});
+
+async function boot(){
+  const d = await api('bootstrap');
+  Object.assign(state, { user: d.user, usuarios: d.usuarios, pendientes: d.pendientes, notas: d.notas });
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('whoName').textContent = d.user.nombre; $('whoUser').textContent = '@' + d.user.usuario + (d.user.rol === 'admin' ? ' · administrador' : '');
+  $('tabUsuarios').classList.toggle('hidden', d.user.rol !== 'admin');
+  setView(lsGet('pnp_view') || 'pendientes');
+  renderAll();
+}
+
+function showLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); setTimeout(() => $('loginForm').usuario.focus(), 50); }
+
+async function doLogout(expired){
+  if(!expired){ try{ await api('logout'); }catch(e){} }
+  state.token = null; lsSet('pnp_token', null);
+  document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden')); $('noteEditor').classList.add('hidden');
+  showLogin();
+  if(expired) toast('Tu sesión expiró, vuelve a ingresar', true);
+}
+
+/* ---------------- Navegación ---------------- */
+function setView(v){
+  if(v === 'usuarios' && state.user.rol !== 'admin') v = 'pendientes';
+  state.view = v; lsSet('pnp_view', v);
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
+  ['pendientes','agenda','usuarios'].forEach(x => $('view-'+x).classList.toggle('hidden', x !== v));
+  if(v === 'usuarios') loadUsers();
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setView(t.dataset.view)));
+$('btnRefresh').addEventListener('click', async () => { try{ await boot(); toast('Actualizado'); }catch(e){ toast(e.message, true); } });
+$('btnTheme').addEventListener('click', () => { const dk = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dk ? 'dark' : 'light'; lsSet('pnp_theme', dk ? 'dark' : 'light'); });
+$('btnUser').addEventListener('click', ev => { ev.stopPropagation(); $('userMenu').classList.toggle('hidden'); });
+document.addEventListener('click', () => $('userMenu').classList.add('hidden'));
+$('btnLogout').addEventListener('click', () => doLogout(false));
+$('btnPwd').addEventListener('click', openPwd);
+
+function renderAll(){ renderFilters(); renderTasks(); renderAgenda(); }
+
+/* =====================================================================
+   PENDIENTES
+   ===================================================================== */
+function isLate(p){
+  if(p.estado === 'Finalizado' || !p.fechaEntrega) return false;
+  const d = diffDays(p.fechaEntrega);
+  return d < 0 || (d === 0 && p.hora && p.hora < nowHM());
+}
+function subsOf(p){
+  const hoy = todayStr();
+  return state.pendientes.filter(s => s.parentId && s.parentId === p.serieId &&
+    (s.estado !== 'Finalizado' || s.frecuencia === 'Única' || String(s.fechaCierre).slice(0,10) === hoy))
+    .sort((a,b) => (a.estado==='Finalizado') - (b.estado==='Finalizado') || (a.fechaEntrega||'9').localeCompare(b.fechaEntrega||'9'));
+}
+function fechaHTML(p){
+  if(!p.fechaEntrega) return '';
+  const h = p.hora ? ' · ' + esc(p.hora) : '';
+  if(p.estado === 'Finalizado') return `<span>📅 ${fmtShort(p.fechaEntrega)}${h}</span>`;
+  const d = diffDays(p.fechaEntrega);
+  if(isLate(p)) return `<span class="late-txt">⚠ ${d < 0 ? 'Atrasado ' + (-d) + ' d' : 'Atrasado'} (${fmtShort(p.fechaEntrega)}${h})</span>`;
+  if(d === 0) return `<span class="today-txt">📅 Hoy${h}</span>`;
+  if(d === 1) return `<span>📅 Mañana${h}</span>`;
+  return `<span>📅 ${fmtShort(p.fechaEntrega)}${h}</span>`;
+}
+function frecBadge(p){
+  return p.frecuencia === 'Diaria'
+    ? `<span class="badge b-diaria">↻ Diaria · ${esc(diasTxt(p.dias))}</span>`
+    : `<span class="badge b-unica">Única</span>`;
+}
+function estadoBadge(p){
+  const c = {Pendiente:'b-pend','En proceso':'b-proc',Finalizado:'b-fin'}[p.estado] || 'b-pend';
+  return `<span class="badge ${c}">${esc(p.estado)}${p.cicloCerrado==='Sí' ? ' · ciclo cerrado' : ''}</span>`;
+}
+function circleHTML(p){
+  const c = p.estado === 'Finalizado' ? 'fin' : p.estado === 'En proceso' ? 'proc' : '';
+  return `<button class="circle ${c}" title="${p.estado==='Finalizado'?'Finalizado':'Marcar como finalizado'}" onclick="event.stopPropagation();quickDone('${p.id}')">✓</button>`;
+}
+
+function renderFilters(){
+  const sel = $('fResp'), cur = sel.value || lsGet('pnp_fresp') || '';
+  const resp = [...new Set(state.pendientes.map(p => p.responsable).filter(Boolean))];
+  state.usuarios.forEach(u => { if(!resp.includes(u.nombre)) resp.push(u.nombre); });
+  resp.sort();
+  sel.innerHTML = `<option value="">Todos los responsables</option><option value="__me">Mis pendientes</option>` + resp.map(r => `<option>${esc(r)}</option>`).join('');
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+}
+['fSearch','fResp','fFrec','fFin'].forEach(id => $(id).addEventListener('input', () => { if(id==='fResp') lsSet('pnp_fresp', $('fResp').value); renderTasks(); }));
+
+function matchResp(p, r){
+  if(!r) return true;
+  const target = r === '__me' ? [state.user.nombre, state.user.usuario] : [r];
+  const ok = x => target.some(t => String(x.responsable||'').toLowerCase() === String(t).toLowerCase());
+  return ok(p) || subsOf(p).some(s => s.estado !== 'Finalizado' && ok(s));
+}
+
+function renderTasks(){
+  const q = $('fSearch').value.trim().toLowerCase(), r = $('fResp').value, f = $('fFrec').value, verFin = $('fFin').checked;
+  const mains = state.pendientes.filter(p => !p.parentId &&
+    (!q || (p.actividad + ' ' + p.descripcion + ' ' + p.responsable).toLowerCase().includes(q) || subsOf(p).some(s => s.actividad.toLowerCase().includes(q))) &&
+    (!f || p.frecuencia === f) && matchResp(p, r));
+  const open = mains.filter(p => p.estado !== 'Finalizado');
+  const hoy = todayStr();
+  const late = open.filter(isLate), today = open.filter(p => !isLate(p) && p.fechaEntrega === hoy);
+  const next = open.filter(p => p.fechaEntrega && p.fechaEntrega > hoy), nodate = open.filter(p => !p.fechaEntrega);
+  const proc = open.filter(p => p.estado === 'En proceso');
+  const fin = mains.filter(p => p.estado === 'Finalizado').sort((a,b) => String(b.fechaCierre).localeCompare(String(a.fechaCierre)));
+
+  const kp = [['late','Atrasados',late.length,'var(--danger)'],['today','Para hoy',today.length,'var(--warn)'],
+              ['proc','En proceso',proc.length,'var(--primary)'],['next','Próximos',next.length,'var(--text)']];
+  $('kpis').innerHTML = kp.map(([k,l,v,c]) => `<div class="kpi" onclick="state.kpi = state.kpi==='${k}' ? '' : '${k}'; renderTasks()" style="${state.kpi===k?'outline:2px solid var(--primary)':''}">
+    <div class="l">${l}</div><div class="v" style="color:${c}">${v}</div></div>`).join('');
+
+  const byDate = (a,b) => (a.fechaEntrega||'').localeCompare(b.fechaEntrega||'') || (a.hora||'99').localeCompare(b.hora||'99');
+  let groups = [['Atrasados', late.sort(byDate)], ['Para hoy', today.sort(byDate)], ['Próximos', next.sort(byDate)], ['Sin fecha', nodate]];
+  if(state.kpi === 'late') groups = [groups[0]];
+  if(state.kpi === 'today') groups = [groups[1]];
+  if(state.kpi === 'next') groups = [groups[2]];
+  if(state.kpi === 'proc') groups = [['En proceso', proc.sort(byDate)]];
+  if(verFin) groups.push(['Finalizados (últimos 90 días)', fin.slice(0, 100)]);
+
+  const html = groups.filter(g => g[1].length).map(([t, arr]) =>
+    `<div class="group"><div class="group-title">${t}<span class="n">${arr.length}</span></div>${arr.map(taskHTML).join('')}</div>`).join('');
+  $('taskList').innerHTML = html || `<div class="empty">No hay pendientes ${q||r||f ? 'con estos filtros' : 'todavía'}.<br><br><button class="btn primary" onclick="openTask({nuevo:true})">+ Crear el primero</button></div>`;
+}
+
+function taskHTML(p){
+  const subs = subsOf(p), done = subs.filter(s => s.estado === 'Finalizado').length;
+  return `<div class="task ${isLate(p)?'late':''} ${p.estado==='Finalizado'?'done':''}" onclick="openTask({id:'${p.id}'})">
+    ${circleHTML(p)}
+    <div class="t-body">
+      <div class="t-title">${esc(p.actividad)}</div>
+      <div class="t-meta">
+        ${p.estado !== 'Pendiente' ? estadoBadge(p) : ''}
+        ${frecBadge(p)}
+        ${p.responsable ? `<span>👤 ${esc(p.responsable)}</span>` : ''}
+        ${fechaHTML(p)}
+        ${subs.length ? `<span><span class="progress"><span style="width:${done/subs.length*100}%"></span></span> ${done}/${subs.length}</span>` : ''}
+      </div>
+      ${subs.length && p.estado !== 'Finalizado' ? `<div class="t-subs">${subs.slice(0,4).map(s => `
+        <div class="t-sub ${s.estado==='Finalizado'?'done':''}">${circleHTML(s)}<span>${esc(s.actividad)}</span>
+        ${s.frecuencia==='Diaria' ? '<span class="badge b-diaria">↻</span>' : ''}<span class="muted" style="font-size:12px">${s.responsable ? '· '+esc(s.responsable) : ''}</span></div>`).join('')}
+        ${subs.length > 4 ? `<div class="muted" style="font-size:12.5px">+${subs.length-4} más</div>` : ''}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+async function quickDone(id){
+  const p = state.pendientes.find(x => x.id === id); if(!p) return;
+  if(p.estado === 'Finalizado'){ return setEstado(id, 'Pendiente'); }
+  await setEstado(id, 'Finalizado');
+}
+
+async function setEstado(id, estado){
+  const p = state.pendientes.find(x => x.id === id);
+  try{
+    const r = await api('pendiente.estado', { id, estado });
+    state.pendientes = r.pendientes;
+    if(r.creado) toast(`✓ Completado. Siguiente generado para el ${fmtLong(r.creado.fechaEntrega).toLowerCase()}`);
+    else toast(estado === 'Finalizado' ? '✓ Finalizado' : 'Estado: ' + estado);
+    // si el modal mostraba esta ocurrencia y se generó una nueva, mostrar la nueva
+    const top = state.stack[state.stack.length-1];
+    if(top && top.id === id && r.creado) top.id = r.creado.id;
+    renderAll(); if(state.stack.length) renderTaskModal();
+  }catch(e){ toast(e.message, true); }
+}
+
+/* ---------------- Modal de pendiente ---------------- */
+function openTask(entry){ state.stack = [entry]; $('taskModal').classList.remove('hidden'); renderTaskModal(); }
+function pushTask(entry){ state.stack.push(entry); renderTaskModal(); }
+function popTask(){ state.stack.pop(); if(!state.stack.length) closeTask(); else renderTaskModal(); }
+function closeTask(){ state.stack = []; $('taskModal').classList.add('hidden'); }
+$('taskModal').addEventListener('click', ev => { if(ev.target.id === 'taskModal') closeTask(); });
+
+let form = null;   // valores editables del formulario abierto
+function renderTaskModal(){
+  const e = state.stack[state.stack.length-1];
+  const p = e.id ? state.pendientes.find(x => x.id === e.id) : null;
+  if(e.id && !p){ popTask(); return; }
+  const parentSerie = p ? p.parentId : e.parentId;
+  const parent = parentSerie ? state.pendientes.filter(x => x.serieId === parentSerie).sort((a,b) => (a.estado==='Finalizado') - (b.estado==='Finalizado'))[0] : null;
+  form = p ? { actividad:p.actividad, descripcion:p.descripcion, responsable:p.responsable, frecuencia:p.frecuencia||'Única',
+               dias:String(p.dias||'').split(',').filter(Boolean).map(Number), hora:p.hora, fechaEntrega:p.fechaEntrega }
+           : { actividad:'', descripcion:'', responsable: parent ? '' : state.user.nombre, frecuencia:'Única', dias:[1,2,3,4,5], hora:'', fechaEntrega: todayStr() };
+  const title = p ? esc(p.actividad) : (parent ? 'Nuevo subpendiente' : 'Nuevo pendiente');
+  const crumb = parent ? `<div class="crumb">Subpendiente de: ${esc(parent.actividad)}</div>` : '';
+  const isFin = p && p.estado === 'Finalizado';
+
+  let actions = '';
+  if(p){
+    if(p.frecuencia === 'Diaria'){
+      actions = isFin
+        ? `<div class="actions"><div class="lbl">Estado</div>${estadoBadge(p)}<span class="hint">Cerrado el ${esc(String(p.fechaCierre).slice(0,16))}${p.cerradoPor ? ' por ' + esc(nombre(p.cerradoPor)) : ''}</span>
+           ${p.cicloCerrado !== 'Sí' ? `<button class="btn small" onclick="setEstado('${p.id}','Pendiente')">Reabrir</button>` : ''}</div>`
+        : `<div class="actions"><div class="lbl">Entrega del ${fmtLong(p.fechaEntrega || todayStr()).toLowerCase()}${p.hora ? ' · ' + esc(p.hora) : ''} · ${estadoBadge(p)}</div>
+            ${p.estado === 'Pendiente' ? `<button class="btn" onclick="setEstado('${p.id}','En proceso')">▶ En proceso</button>` : `<button class="btn" onclick="setEstado('${p.id}','Pendiente')">⏸ Volver a pendiente</button>`}
+            <button class="btn ok" onclick="setEstado('${p.id}','Finalizado')">✓ Completar esta entrega</button>
+            <button class="btn danger" onclick="cerrarCiclo('${p.id}')">⏹ Cerrar ciclo completo</button>
+            <div class="hint" style="width:100%">Al completar se crea automáticamente la siguiente entrega según los días configurados. “Cerrar ciclo completo” la finaliza y no genera más.</div></div>`;
+    } else {
+      actions = `<div class="actions"><div class="lbl">Estado</div><div class="seg estado">${ESTADOS.map(s =>
+        `<button class="${p.estado===s?'on':''}" data-v="${s}" onclick="setEstado('${p.id}','${s}')">${s}</button>`).join('')}</div>
+        ${isFin ? `<span class="hint" style="align-self:center">Cerrado el ${esc(String(p.fechaCierre).slice(0,16))}</span>` : ''}</div>`;
+    }
+  }
+
+  let subsHTML = '';
+  if(p && !p.parentId){
+    const subs = subsOf(p);
+    subsHTML = `<div class="subs-box"><div class="sh">Subpendientes <span class="muted" style="margin-left:6px;font-weight:500">${subs.filter(s=>s.estado==='Finalizado').length}/${subs.length}</span>
+      <div class="spacer"></div><button class="btn small primary" onclick="pushTask({nuevo:true,parentId:'${p.serieId}'})">+ Agregar</button></div>
+      ${subs.map(s => `<div class="sub-row ${s.estado==='Finalizado'?'done':''}" onclick="pushTask({id:'${s.id}'})">${circleHTML(s)}
+        <div style="flex:1;min-width:0"><div class="sr-t">${esc(s.actividad)}</div>
+        <div class="sr-m">${[s.responsable ? '👤 '+esc(s.responsable) : '', s.frecuencia==='Diaria' ? '↻ '+esc(diasTxt(s.dias)) : '', s.fechaEntrega ? fechaHTML(s) : '', s.estado==='En proceso' ? 'En proceso' : ''].filter(Boolean).join(' · ')}</div></div><span class="muted">›</span></div>`).join('')
+      || '<div class="sub-row muted" style="cursor:default">Sin subpendientes. Agrega pasos o tareas dentro de este pendiente.</div>'}</div>`;
+  }
+
+  $('taskModalBox').innerHTML = `
+    <div class="modal-head">
+      ${state.stack.length > 1 ? `<button class="icon-btn" onclick="popTask()" title="Volver">←</button>` : ''}
+      <div style="flex:1;min-width:0">${crumb}<h3>${title}</h3></div>
+      <button class="icon-btn" onclick="closeTask()" title="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      ${actions}
+      <div class="field"><label>Actividad *</label><input type="text" id="f_actividad" maxlength="300" value="${esc(form.actividad)}" placeholder="Ej. Enviar reporte de producción"></div>
+      <div class="field"><label>Detalle</label><textarea id="f_descripcion" placeholder="Notas o instrucciones (opcional)">${esc(form.descripcion)}</textarea></div>
+      <div class="field"><label>Usuario o responsable</label><input type="text" id="f_responsable" list="respList" value="${esc(form.responsable)}"></div>
+      <div class="field"><label>Frecuencia</label><div class="seg" id="f_frec">
+        <button type="button" data-v="Única" class="${form.frecuencia==='Única'?'on':''}">Única</button>
+        <button type="button" data-v="Diaria" class="${form.frecuencia==='Diaria'?'on':''}">↻ Diaria</button></div></div>
+      <div id="f_diaria" class="${form.frecuencia==='Diaria'?'':'hidden'}" style="display:grid;gap:12px">
+        <div class="field"><label>Días de entrega</label><div class="days" id="f_dias">${DIAS.map(([n,l,full]) =>
+          `<button type="button" title="${full}" data-d="${n}" class="${form.dias.includes(n)?'on':''}">${l}</button>`).join('')}</div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label id="f_fechaLbl">${form.frecuencia==='Diaria' ? 'Próxima entrega' : 'Fecha de entrega'}</label><input type="date" id="f_fecha" value="${esc(form.fechaEntrega)}"></div>
+        <div class="field"><label>Hora de entrega</label><input type="time" id="f_hora" value="${esc(form.hora)}"></div>
+      </div>
+      ${subsHTML}
+      ${p ? `<div class="hint">Creado ${esc(String(p.fechaCreacion).slice(0,16))} por ${esc(p.creadoPor === 'auto' ? 'generación automática' : nombre(p.creadoPor))}</div>` : ''}
+    </div>
+    <div class="modal-foot">
+      ${p ? `<button class="btn danger" onclick="deleteTask('${p.id}')">Eliminar</button>` : ''}
+      <div class="spacer"></div>
+      <button class="btn" onclick="${state.stack.length > 1 ? 'popTask()' : 'closeTask()'}">Cancelar</button>
+      <button class="btn primary" id="f_save">${p ? 'Guardar cambios' : 'Crear'}</button>
+    </div>`;
+
+  // datalist de responsables
+  let dl = $('respList'); if(!dl){ dl = document.createElement('datalist'); dl.id = 'respList'; document.body.appendChild(dl); }
+  dl.innerHTML = state.usuarios.map(u => `<option value="${esc(u.nombre)}">`).join('');
+
+  $('f_frec').querySelectorAll('button').forEach(b => b.onclick = () => {
+    form.frecuencia = b.dataset.v;
+    $('f_frec').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $('f_diaria').classList.toggle('hidden', form.frecuencia !== 'Diaria');
+    $('f_fechaLbl').textContent = form.frecuencia === 'Diaria' ? 'Próxima entrega' : 'Fecha de entrega';
+  });
+  $('f_dias').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const d = +b.dataset.d; form.dias = form.dias.includes(d) ? form.dias.filter(x => x !== d) : form.dias.concat(d);
+    b.classList.toggle('on');
+  });
+  $('f_save').onclick = () => saveTask(p, e.parentId);
+  if(!p) setTimeout(() => $('f_actividad').focus(), 60);
+}
+
+async function saveTask(p, parentId){
+  const data = {
+    id: p ? p.id : '', parentId: p ? p.parentId : (parentId || ''),
+    actividad: $('f_actividad').value.trim(), descripcion: $('f_descripcion').value,
+    responsable: $('f_responsable').value.trim(), frecuencia: form.frecuencia,
+    dias: form.dias.slice().sort().join(','), hora: $('f_hora').value, fechaEntrega: $('f_fecha').value
+  };
+  if(!data.actividad){ toast('Escribe la actividad', true); $('f_actividad').focus(); return; }
+  if(data.frecuencia === 'Diaria' && !data.dias){ toast('Elige al menos un día de entrega', true); return; }
+  $('f_save').disabled = true;
+  try{
+    state.pendientes = await api('pendiente.save', { data });
+    toast(p ? 'Cambios guardados' : (parentId ? 'Subpendiente creado' : 'Pendiente creado'));
+    renderAll();
+    if(state.stack.length > 1) popTask();
+    else if(!p){
+      // abrir el recién creado para poder agregar subpendientes
+      const nuevo = state.pendientes.filter(x => !x.parentId && x.actividad === data.actividad).sort((a,b) => String(b.fechaCreacion).localeCompare(String(a.fechaCreacion)))[0];
+      if(nuevo){ state.stack = [{id: nuevo.id}]; renderTaskModal(); } else closeTask();
+    } else closeTask();
+  }catch(err){ toast(err.message, true); const b = $('f_save'); if(b) b.disabled = false; }
+}
+
+async function cerrarCiclo(id){
+  if(!confirm('¿Cerrar el ciclo completo? Se finaliza esta entrega y ya no se generarán más.')) return;
+  try{ state.pendientes = await api('pendiente.cerrarCiclo', { id }); toast('Ciclo cerrado'); renderAll(); renderTaskModal(); }
+  catch(e){ toast(e.message, true); }
+}
+
+async function deleteTask(id){
+  const p = state.pendientes.find(x => x.id === id);
+  const msg = p.frecuencia === 'Diaria' ? '¿Eliminar este pendiente y TODO su historial de entregas' : '¿Eliminar este pendiente';
+  if(!confirm(msg + (p.parentId ? '?' : ' y sus subpendientes?'))) return;
+  try{ state.pendientes = await api('pendiente.delete', { id }); toast('Eliminado'); renderAll(); popTask(); }
+  catch(e){ toast(e.message, true); }
+}
+
+/* =====================================================================
+   AGENDA DE NOTAS
+   ===================================================================== */
+['calPrev','calNext'].forEach((id,i) => $(id).addEventListener('click', () => {
+  state.calM += i ? 1 : -1; if(state.calM < 0){ state.calM = 11; state.calY--; } if(state.calM > 11){ state.calM = 0; state.calY++; } renderAgenda(); }));
+$('calToday').addEventListener('click', () => { const d = new Date(); state.calY = d.getFullYear(); state.calM = d.getMonth(); selDay(todayStr()); });
+$('nSearch').addEventListener('input', renderAgenda);
+
+function selDay(ds){ state.selDate = ds; const d = parseD(ds); state.calY = d.getFullYear(); state.calM = d.getMonth(); renderAgenda(); }
+
+function renderAgenda(){
+  const y = state.calY, m = state.calM, q = $('nSearch').value.trim().toLowerCase();
+  $('calMonth').textContent = MESES[m] + ' ' + y;
+  const notes = state.notas.filter(n => !q || (n.titulo + ' ' + n.texto).toLowerCase().includes(q));
+  const count = {}; notes.forEach(n => count[n.fecha] = (count[n.fecha]||0) + 1);
+  const first = new Date(y, m, 1), start = new Date(y, m, 1 - ((first.getDay()+6)%7));
+  const weeks = Math.ceil((((first.getDay()+6)%7) + new Date(y, m+1, 0).getDate()) / 7);
+  let h = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d => `<div class="dow">${d}</div>`).join('');
+  for(let i = 0; i < weeks*7; i++){
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate()+i), ds = dateStr(d), c = count[ds] || 0;
+    h += `<div class="day ${d.getMonth()!==m?'other':''} ${ds===todayStr()?'today':''} ${ds===state.selDate?'sel':''}" onclick="selDay('${ds}')" ondblclick="openNote(null,'${ds}')">
+      <div class="num">${d.getDate()}</div>${c ? `<div class="dots">${'<i></i>'.repeat(Math.min(c,4))}</div>` : ''}</div>`;
+  }
+  $('cal').innerHTML = h;
+  $('dayTitle').textContent = fmtLong(state.selDate);
+  const list = (q ? notes.slice().sort((a,b) => b.fecha.localeCompare(a.fecha)) : notes.filter(n => n.fecha === state.selDate))
+    .sort((a,b) => q ? 0 : String(a.fechaCreacion).localeCompare(String(b.fechaCreacion)));
+  $('dayNotes').innerHTML = list.length ? list.map(n => `<div class="note-item" onclick="openNote('${n.id}')">
+      <div class="nt">${esc(n.titulo || (n.texto ? n.texto.split('\n')[0].slice(0,60) : 'Nota a mano'))}<span class="spacer"></span>${n.dibujoId ? '<span title="Tiene escritura a mano">✍️</span>' : ''}${q ? `<span class="muted" style="font-size:12px;font-weight:500">${fmtShort(n.fecha)}</span>` : ''}</div>
+      ${n.texto && n.titulo ? `<div class="nc">${esc(n.texto)}</div>` : (n.texto && n.texto.includes('\n') ? `<div class="nc">${esc(n.texto.split('\n').slice(1).join('\n'))}</div>` : '')}
+    </div>`).join('')
+    : `<div class="empty">${q ? 'Sin resultados.' : 'Sin notas este día.'}<br><br>${q ? '' : `<button class="btn primary" onclick="openNote(null, state.selDate)">+ Escribir nota</button>`}</div>`;
+}
+
+/* ---------------- Editor de nota ---------------- */
+let editing = null;
+async function openNote(id, fecha){
+  const n = id ? state.notas.find(x => x.id === id) : null;
+  editing = { id: n ? n.id : '', hadDrawing: !!(n && n.dibujoId) };
+  $('neFecha').value = n ? n.fecha : (fecha || todayStr());
+  $('neTitulo').value = n ? n.titulo : '';
+  $('neTexto').value = n ? n.texto : '';
+  $('neDelete').classList.toggle('hidden', !n);
+  $('noteEditor').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  Pad.reset(Math.max(560, Math.round(window.innerHeight * 0.65)));
+  if(n && n.dibujoId){
+    try{ const url = await api('nota.dibujo', { id: n.id }); if(url && editing && editing.id === n.id) await Pad.loadImage(url); }
+    catch(e){ toast('No se pudo cargar el dibujo: ' + e.message, true); }
+  }
+}
+function closeNote(){ $('noteEditor').classList.add('hidden'); document.body.style.overflow = ''; editing = null; }
+$('neBack').addEventListener('click', () => { if(Pad.dirty && !confirm('Hay cambios sin guardar. ¿Salir igualmente?')) return; closeNote(); });
+$('neSave').addEventListener('click', async () => {
+  const data = { id: editing.id, fecha: $('neFecha').value, titulo: $('neTitulo').value.trim(), texto: $('neTexto').value };
+  let dibujo;
+  if(Pad.dirty) dibujo = Pad.isEmpty() ? '' : Pad.export();
+  if(!data.titulo && !data.texto.trim() && Pad.isEmpty()){ toast('La nota está vacía', true); return; }
+  $('neSave').disabled = true;
+  try{
+    const r = await api('nota.save', { data, dibujo });
+    state.notas = r.notas; closeNote(); selDay(r.nota.fecha); toast('Nota guardada');
+  }catch(e){ toast(e.message, true); }
+  finally{ $('neSave').disabled = false; }
+});
+$('neDelete').addEventListener('click', async () => {
+  if(!confirm('¿Eliminar esta nota?')) return;
+  try{ state.notas = await api('nota.delete', { id: editing.id }); closeNote(); renderAgenda(); toast('Nota eliminada'); }
+  catch(e){ toast(e.message, true); }
+});
+
+/* ---------------- Lienzo para escribir a mano ---------------- */
+const Pad = (() => {
+  const cv = $('pad'), ctx = cv.getContext('2d');
+  let strokes = [], bg = null, cur = null, height = 600, dpr = 1;
+  const st = { tool:'pen', color: INK[0], size: 4, penOnly: lsGet('pnp_penonly') === '1', dirty:false };
+
+  function setup(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = cv.parentElement.clientWidth;
+    cv.style.height = height + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redraw();
+  }
+  function cssW(){ return cv.width / dpr; }
+  function redraw(){
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.restore();
+    if(bg){ const w = cssW(), h = bg.naturalHeight * w / bg.naturalWidth; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.drawImage(bg, 0, 0, w, h); }
+    strokes.forEach(s => drawStroke(s, 0));
+  }
+  function styleFor(s){
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = s.tool === 'eraser' ? 'destination-out' : (s.tool === 'marker' ? 'multiply' : 'source-over');
+    ctx.globalAlpha = s.tool === 'marker' ? 0.35 : 1;
+    ctx.strokeStyle = s.color; ctx.fillStyle = s.color;
+  }
+  function width(s, p){ const base = s.tool === 'eraser' ? s.size * 4 : s.tool === 'marker' ? s.size * 4 : s.size; return s.pen ? base * (0.4 + (p.p || 0.5) * 1.2) : base; }
+  function drawStroke(s, from){
+    styleFor(s);
+    const pts = s.pts;
+    if(pts.length === 1){ ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, width(s, pts[0])/2, 0, Math.PI*2); ctx.fill(); }
+    for(let i = Math.max(1, from); i < pts.length; i++){
+      const a = pts[i-1], b = pts[i];
+      ctx.beginPath(); ctx.lineWidth = width(s, b); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  function pos(ev){ const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top, p: ev.pressure }; }
+
+  cv.addEventListener('pointerdown', ev => {
+    if(st.penOnly && ev.pointerType === 'touch') return;
+    if(ev.button > 0) return;
+    ev.preventDefault(); cv.setPointerCapture(ev.pointerId);
+    cur = { tool: st.tool, color: st.color, size: st.size, pen: ev.pointerType === 'pen', pts: [pos(ev)], id: ev.pointerId };
+    strokes.push(cur); drawStroke(cur, 0); st.dirty = true;
+  });
+  cv.addEventListener('pointermove', ev => {
+    if(!cur || ev.pointerId !== cur.id) return;
+    ev.preventDefault();
+    const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+    const from = cur.pts.length;
+    (evs.length ? evs : [ev]).forEach(e => cur.pts.push(pos(e)));
+    if(cur.tool === 'marker') redraw(); else drawStroke(cur, from);
+  });
+  const end = ev => { if(cur && ev.pointerId === cur.id) cur = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
+
+  // Barra de herramientas
+  $('swatches').innerHTML = INK.map((c,i) => `<button class="swatch ${i?'':'on'}" data-c="${c}" style="background:${c}" title="Color"></button>`).join('');
+  $('swatches').addEventListener('click', ev => { const b = ev.target.closest('.swatch'); if(!b) return; st.color = b.dataset.c;
+    document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === b)); if(st.tool === 'eraser') setTool('pen'); });
+  function setTool(t){ st.tool = t; document.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === t)); }
+  document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  document.querySelectorAll('.sz').forEach(b => b.addEventListener('click', () => { st.size = +b.dataset.size; document.querySelectorAll('.sz').forEach(x => x.classList.toggle('on', x === b)); }));
+  $('padUndo').addEventListener('click', () => { if(strokes.length){ strokes.pop(); st.dirty = true; redraw(); } });
+  $('padClear').addEventListener('click', () => { if((strokes.length || bg) && confirm('¿Borrar todo lo escrito a mano?')){ strokes = []; bg = null; st.dirty = true; redraw(); } });
+  $('padMore').addEventListener('click', () => { height += 500; setup(); window.scrollBy(0, 300); });
+  const po = $('padPenOnly'); po.checked = st.penOnly; cv.classList.toggle('pen-only', st.penOnly);
+  po.addEventListener('change', () => { st.penOnly = po.checked; cv.classList.toggle('pen-only', st.penOnly); lsSet('pnp_penonly', st.penOnly ? '1' : '0'); });
+  let rt; window.addEventListener('resize', () => { if($('noteEditor').classList.contains('hidden')) return; clearTimeout(rt); rt = setTimeout(setup, 200); });
+
+  return {
+    get dirty(){ return st.dirty; },
+    reset(h){ strokes = []; bg = null; cur = null; height = h; st.dirty = false; requestAnimationFrame(setup); },
+    loadImage(url){ return new Promise(res => { const img = new Image(); img.onload = () => {
+      bg = img; const need = img.naturalHeight * cssW() / img.naturalWidth; if(need > height){ height = Math.ceil(need); setup(); } else redraw(); res(); };
+      img.onerror = res; img.src = url; }); },
+    isEmpty(){ return !bg && !strokes.length; },
+    export(){
+      // recorta el alto a la zona usada y exporta PNG con fondo blanco
+      let maxY = bg ? bg.naturalHeight * cssW() / bg.naturalWidth : 0;
+      strokes.forEach(s => s.pts.forEach(p => { if(p.y > maxY) maxY = p.y; }));
+      const w = cssW(), h = Math.min(height, Math.ceil(maxY + 40)), scale = Math.min(dpr, 1.5);
+      const out = document.createElement('canvas'); out.width = Math.round(w*scale); out.height = Math.round(h*scale);
+      const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0,0,out.width,out.height);
+      o.drawImage(cv, 0, 0, w*dpr, h*dpr, 0, 0, out.width, out.height);
+      return out.toDataURL('image/png');
+    }
+  };
+})();
+
+/* =====================================================================
+   USUARIOS Y CONTRASEÑA
+   ===================================================================== */
+let adminUsers = [];
+async function loadUsers(){
+  try{ adminUsers = await api('usuarios.list'); renderUsers(); }catch(e){ toast(e.message, true); }
+}
+function renderUsers(){
+  $('userRows').innerHTML = adminUsers.map(u => `<tr><td><b>${esc(u.usuario)}</b></td><td>${esc(u.nombre)}</td>
+    <td>${u.rol==='admin' ? '<span class="badge b-proc">admin</span>' : 'usuario'}</td><td>${u.activo==='Sí' ? '<span class="badge b-fin">Sí</span>' : '<span class="badge b-pend">No</span>'}</td>
+    <td style="text-align:right"><button class="btn small" onclick="openUser('${esc(u.usuario)}')">Editar</button></td></tr>`).join('');
+}
+function smallModal(html){ $('smallModalBox').innerHTML = html; $('smallModal').classList.remove('hidden'); }
+function closeSmall(){ $('smallModal').classList.add('hidden'); }
+$('smallModal').addEventListener('click', ev => { if(ev.target.id === 'smallModal') closeSmall(); });
+
+function openUser(usuario){
+  const u = usuario ? adminUsers.find(x => x.usuario === usuario) : null;
+  smallModal(`<div class="modal-head"><h3>${u ? 'Editar usuario' : 'Nuevo usuario'}</h3><button class="icon-btn" onclick="closeSmall()">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Usuario (para ingresar)</label><input type="text" id="u_usuario" autocapitalize="none" value="${u ? esc(u.usuario) : ''}" ${u ? 'disabled' : ''}></div>
+      <div class="field"><label>Nombre</label><input type="text" id="u_nombre" value="${u ? esc(u.nombre) : ''}"></div>
+      <div class="row2">
+        <div class="field"><label>Rol</label><select id="u_rol"><option value="usuario">Usuario</option><option value="admin" ${u && u.rol==='admin' ? 'selected' : ''}>Administrador</option></select></div>
+        <div class="field"><label>Activo</label><select id="u_activo"><option>Sí</option><option ${u && u.activo==='No' ? 'selected' : ''}>No</option></select></div>
+      </div>
+      <div class="field"><label>${u ? 'Nueva contraseña (déjala vacía para no cambiarla)' : 'Contraseña'}</label><input type="password" id="u_pwd" autocomplete="new-password"></div>
+    </div>
+    <div class="modal-foot"><div class="spacer"></div><button class="btn" onclick="closeSmall()">Cancelar</button><button class="btn primary" id="u_save">Guardar</button></div>`);
+  $('u_save').onclick = async () => {
+    const data = { usuario: $('u_usuario').value.trim(), nombre: $('u_nombre').value.trim(), rol: $('u_rol').value, activo: $('u_activo').value, password: $('u_pwd').value };
+    try{ adminUsers = await api('usuarios.save', { data }); renderUsers(); closeSmall(); toast('Usuario guardado');
+         const d = await api('bootstrap'); state.usuarios = d.usuarios; renderFilters(); }
+    catch(e){ toast(e.message, true); }
+  };
+}
+
+function openPwd(){
+  $('userMenu').classList.add('hidden');
+  smallModal(`<div class="modal-head"><h3>Cambiar contraseña</h3><button class="icon-btn" onclick="closeSmall()">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Contraseña actual</label><input type="password" id="p_a" autocomplete="current-password"></div>
+      <div class="field"><label>Nueva contraseña (mínimo 6 caracteres)</label><input type="password" id="p_n" autocomplete="new-password"></div>
+      <div class="field"><label>Repite la nueva contraseña</label><input type="password" id="p_r" autocomplete="new-password"></div>
+    </div>
+    <div class="modal-foot"><div class="spacer"></div><button class="btn" onclick="closeSmall()">Cancelar</button><button class="btn primary" id="p_save">Cambiar</button></div>`);
+  $('p_save').onclick = async () => {
+    if($('p_n').value !== $('p_r').value){ toast('Las contraseñas no coinciden', true); return; }
+    try{ await api('cambiarPassword', { actual: $('p_a').value, nueva: $('p_n').value }); closeSmall(); toast('Contraseña actualizada'); }
+    catch(e){ toast(e.message, true); }
+  };
+}
+
+document.addEventListener('keydown', ev => {
+  if(ev.key !== 'Escape') return;
+  if(!$('smallModal').classList.contains('hidden')) closeSmall();
+  else if(!$('taskModal').classList.contains('hidden')) closeTask();
+});
+
+/* =====================================================================
+   INICIO
+   ===================================================================== */
+(async function init(){
+  const th = lsGet('pnp_theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = th;
+  state.token = lsGet('pnp_token');
+  if(!state.token){ showLogin(); return; }
+  try{ await boot(); }
+  catch(e){ showLogin(); if(!/sesi/i.test(e.message)) toast(e.message, true); }
+  // refresca cada 5 minutos para ver cambios de otros usuarios y nuevos atrasos
+  setInterval(async () => {
+    if(!state.token || state.stack.length || !$('noteEditor').classList.contains('hidden')) return;
+    try{ const d = await api('bootstrap'); Object.assign(state, { usuarios: d.usuarios, pendientes: d.pendientes, notas: d.notas }); renderAll(); }catch(e){}
+  }, 300000);
+})();
+</script>
+</body>
+</html>
